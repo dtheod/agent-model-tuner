@@ -1,0 +1,19 @@
+# agent-model-tuner config. Paths are relative to this file.
+editable: train.py                          # the only file the agent rewrites
+run: ["python", "train.py"]                 # trains, writes predictions/ for val + holdout
+score: ["python", "score.py", "val"]        # FIXED scorer, prints `rmse <number>`
+holdout: ["python", "score.py", "holdout"]  # FIXED; only for baseline + final best, never shown to the agent
+metric: rmse
+goal: min                                   # min | max
+iterations: 5
+time_budget_s: 120                          # timeout per command
+
+agent:
+  backend: anthropic                        # anthropic | claude-code
+  model: claude-opus-5-5
+
+instructions: |
+  Regression on a 1-D feature; predictions are scored by RMSE.
+  Use only the standard library and the train split (data.features/labels("train")).
+  Never read val or holdout labels. Keep writing predictions/val.json and
+  predictions/holdout.json in the same format.
