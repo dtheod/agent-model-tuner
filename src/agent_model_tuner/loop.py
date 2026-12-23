@@ -73,7 +73,7 @@ def run_loop(config: Config, run_dir: Path, echo=print) -> dict:
 				editable.write_text(proposal.code)
 				result = evaluate(config)
 				_save_logs(step_dir, result)
-				kept = is_better(result.score, best, config.goal)
+				kept = is_better(result.score, best, config.goal, config.min_delta)
 				status = (
 					"kept"
 					if kept
@@ -185,7 +185,8 @@ def _report(config: Config, records: list[dict], final: dict) -> str:
 	lines = [
 		f"# Tuning report: `{config.editable}`",
 		"",
-		f"Metric `{config.metric}` ({'lower' if config.goal == 'min' else 'higher'} is better), agent `{config.agent.backend}` / `{config.agent.model}`.",
+		f"Metric `{config.metric}` ({'lower' if config.goal == 'min' else 'higher'} is better), "
+		f"`min_delta` {config.min_delta:g}, agent `{config.agent.backend}` / `{config.agent.model}`.",
 		"",
 		"| | validation | holdout |",
 		"|---|---|---|",

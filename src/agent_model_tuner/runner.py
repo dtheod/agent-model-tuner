@@ -94,12 +94,27 @@ def evaluate(config: Config) -> Evaluation:
 	return Evaluation(value, "ok", None, {"run": run, "score": score})
 
 
-def is_better(candidate: float | None, best: float | None, goal: str) -> bool:
+def is_better(
+	candidate: float | None,
+	best: float | None,
+	goal: str,
+	min_delta: float = 0.0,
+) -> bool:
+	"""Return whether `candidate` should replace `best`.
+
+	With the default `min_delta` of 0, any strict improvement is kept and ties
+	are discarded. A positive `min_delta` is a Ladder-style threshold: the
+	candidate must improve on `best` by at least that amount, in the direction
+	implied by `goal` (`min` = lower is better, `max` = higher is better).
+	"""
 	if candidate is None:
 		return False
 	if best is None:
 		return True
-	return candidate < best if goal == "min" else candidate > best
+	improvement = (best - candidate) if goal == "min" else (candidate - best)
+	if min_delta <= 0:
+		return improvement > 0
+	return improvement >= min_delta
 
 
 def _text(value: str | bytes | None) -> str:

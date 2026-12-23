@@ -81,6 +81,7 @@ score: ["uv", "run", "python", "score.py", "val"]
 holdout: ["uv", "run", "python", "score.py", "holdout"]   # optional
 metric: hitrate_at_3                        # name on the scorer's output line
 goal: max                                   # min | max
+min_delta: 0.0                              # optional; 0 keeps any strict improvement
 iterations: 10                              # proposals to try
 time_budget_s: 600                          # timeout per command
 workdir: .                                  # where commands run
@@ -121,8 +122,9 @@ tuner_runs/<run_id>/
   report.md          summary table of all steps
 ```
 
-Step statuses: `baseline`, `kept`, `discarded` (ran but did not improve), `run_failed`,
-`score_failed`, `no_proposal` (the reply had no code block).
+Step statuses: `baseline`, `kept`, `discarded` (ran but did not improve by more than
+`min_delta`, or at all when `min_delta` is 0), `run_failed`, `score_failed`,
+`no_proposal` (the reply had no code block).
 
 To resume after an interruption (Ctrl-C restores the best version first), or to
 continue a finished run, raise `iterations` and run:
@@ -145,6 +147,12 @@ Add `tuner_runs/` to your project's `.gitignore`.
   validation score is optimistic. Judge the result by the holdout.
 - Ties do not count as improvements. Noisy metrics can still produce lucky "wins", so
   use a large enough validation split or a seeded training run.
+- `min_delta` (default `0.0`) is an optional Ladder-style acceptance threshold: a
+  candidate is kept only when it improves the best validation score by at least that
+  amount (`goal: min` requires a drop of `min_delta`; `goal: max` requires a rise of
+  `min_delta`). With the default `0.0`, any strict improvement is kept and ties are
+  discarded. A positive threshold rejects tiny validation gains; judge the selected
+  model by the holdout. See [Illusion of Progress](https://arxiv.org/abs/2612.18423).
 
 ## Development
 
@@ -152,4 +160,10 @@ Add `tuner_runs/` to your project's `.gitignore`.
 uv sync --extra dev
 uv run pytest
 uv run ruff check . && uv run ruff format --check .
+```
+
+Seeded `min_delta` comparison on the template task (mock proposals, no API key):
+
+```bash
+uv run python experiments/compare_min_delta.py --seed 42 --iterations 48 --min-delta 0.002
 ```

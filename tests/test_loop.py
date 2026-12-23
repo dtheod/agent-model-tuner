@@ -114,6 +114,99 @@ def test_resume_continues_with_history(config, monkeypatch, tmp_path):
 	assert final["best"]["val"] == 2.0
 
 
+def test_min_delta_discards_tiny_improvements_for_minimize(
+	config, monkeypatch, tmp_path
+):
+	config.min_delta = 0.5
+	fake_agent(
+		monkeypatch,
+		[
+			reply(4.6, "tiny drop"),
+			reply(4.5, "exact threshold"),
+			reply(4.0, "clear win"),
+		],
+	)
+	run_dir = start_run(config)
+
+	final = run_loop(config, run_dir, echo=lambda _: None)
+
+	assert [r["status"] for r in read_log(run_dir)] == [
+		"baseline",
+		"discarded",  # 5.0 -> 4.6 improves by 0.4 < 0.5
+		"kept",  # 5.0 -> 4.5 improves by exactly 0.5
+		"kept",  # 4.5 -> 4.0 improves by 0.5
+	]
+	assert final["best"]["val"] == 4.0
+	assert "VALUE = 4.0" in (tmp_path / "model.py").read_text()
+
+
+def test_min_delta_discards_tiny_improvements_for_maximize(
+	config, monkeypatch, tmp_path
+):
+	config.goal = "max"
+	config.min_delta = 0.5
+	fake_agent(
+		monkeypatch,
+		[reply(5.4, "tiny rise"), reply(5.5, "exact threshold"), reply(5.5, "tie")],
+	)
+	run_dir = start_run(config)
+
+	final = run_loop(config, run_dir, echo=lambda _: None)
+
+	assert [r["status"] for r in read_log(run_dir)] == [
+		"baseline",
+		"discarded",
+		"kept",
+		"discarded",
+	]
+	assert final["best"]["val"] == 5.5
+	assert "VALUE = 5.5" in (tmp_path / "model.py").read_text()
+
+
+def test_default_min_delta_still_keeps_tiny_improvements(config, monkeypatch, tmp_path):
+	assert config.min_delta == 0.0
+	fake_agent(
+		monkeypatch, [reply(4.999, "tiny drop"), reply(4.999, "tie"), reply(6.0)]
+	)
+	run_dir = start_run(config)
+
+	final = run_loop(config, run_dir, echo=lambda _: None)
+
+	assert [r["status"] for r in read_log(run_dir)] == [
+		"baseline",
+		"kept",
+		"discarded",
+		"discarded",
+	]
+	assert final["best"]["val"] == 4.999
+
+
+def test_resume_applies_min_delta_from_current_config(config, monkeypatch, tmp_path):
+	fake_agent(monkeypatch, [reply(4.0, "first"), reply(3.8, "small second")])
+	run_dir = start_run(config)
+	config.iterations = 2
+	run_loop(config, run_dir, echo=lambda _: None)
+	assert [r["status"] for r in read_log(run_dir)] == ["baseline", "kept", "kept"]
+
+	prompts = fake_agent(
+		monkeypatch, [reply(3.6, "below threshold"), reply(3.2, "enough")]
+	)
+	config.iterations = 4
+	config.min_delta = 0.5
+	final = run_loop(config, run_dir, echo=lambda _: None)
+
+	assert [r["status"] for r in read_log(run_dir)] == [
+		"baseline",
+		"kept",
+		"kept",
+		"discarded",  # 3.8 -> 3.6 improves by 0.2 < 0.5
+		"kept",  # 3.8 -> 3.2 improves by 0.6
+	]
+	assert "VALUE = 3.8" in prompts[0]
+	assert "by at least 0.5" in prompts[0]
+	assert final["best"]["val"] == 3.2
+
+
 def test_interrupt_restores_best_version(config, monkeypatch, tmp_path):
 	def ask(prompt, cfg):
 		if "- step 1" in prompt:

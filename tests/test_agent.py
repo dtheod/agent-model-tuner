@@ -50,6 +50,12 @@ def test_prompt_contains_code_best_history_and_instructions():
 def test_prompt_without_history():
 	prompt = agent.build_prompt("x", None, [], make_config(goal="max"))
 	assert "(none yet)" in prompt and "maximize" in prompt and "unknown" in prompt
+	assert "strictly improves" in prompt
+
+
+def test_prompt_mentions_min_delta_when_configured():
+	prompt = agent.build_prompt("x", 0.5, [], make_config(min_delta=0.02))
+	assert "improves the current best rmse by at least 0.02" in prompt
 
 
 def test_claude_code_backend_command(monkeypatch):
