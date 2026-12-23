@@ -11,6 +11,7 @@ from .config import Config
 
 PROMPT = """You are tuning `{editable}` to {direction} the metric `{metric}` ({better} is better).
 `{editable}` is run with `{run}`; then a separate, fixed scorer that you cannot see or change computes `{metric}` from what it produced.
+{acceptance}
 
 Task:
 {instructions}
@@ -66,7 +67,17 @@ def build_prompt(
 		best=f"{best:.6g}" if best is not None else "unknown (the baseline failed)",
 		history=format_history(attempts),
 		code=code,
+		acceptance=_acceptance_rule(config),
 	)
+
+
+def _acceptance_rule(config: Config) -> str:
+	if config.min_delta > 0:
+		return (
+			f"A candidate is kept only if it improves the current best {config.metric} "
+			f"by at least {config.min_delta:g}."
+		)
+	return f"A candidate is kept only if it strictly improves the current best {config.metric}."
 
 
 def parse_reply(text: str) -> Proposal | None:

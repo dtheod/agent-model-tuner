@@ -5,6 +5,7 @@ score: ["python", "score.py", "val"]        # FIXED scorer, prints `rmse <number
 holdout: ["python", "score.py", "holdout"]  # FIXED; only for baseline + final best, never shown to the agent
 metric: rmse
 goal: min                                   # min | max
+min_delta: 0.0                              # keep any strict improvement; raise to require a minimum gain
 iterations: 5
 time_budget_s: 120                          # timeout per command
 
