@@ -10,9 +10,13 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+baseline = [
+    "optuna>=5.1.0",
+]
 dev = [
     "pytest>=8.3",
     "ruff>=0.6",
+    "optuna>=5.1.0",
 ]
 
 [project.scripts]

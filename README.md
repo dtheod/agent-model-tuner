@@ -133,6 +133,52 @@ agent-model-tuner run -c tune.yaml --resume tuner_runs/<run_id>
 
 Add `tuner_runs/` to your project's `.gitignore`.
 
+## Compare against a baseline
+
+The agent loop can be compared with a classical black-box tuner on the **same**
+`run` / `score` / `holdout` commands, so the score still comes from the fixed
+scorer. Optuna is an optional extra:
+
+```bash
+uv sync --extra baseline          # or: pip install "agent-model-tuner[baseline]"
+agent-model-tuner baseline -c tune.yaml --trials 10 --sampler tpe --seed 0
+agent-model-tuner baseline -c tune.yaml --trials 10 --sampler random --seed 0
+```
+
+`--trials` defaults to `iterations` in the config (the agent's step budget).
+`--sampler` is `tpe` (default) or `random`.
+
+Declare the knobs in `tune.yaml` (or pass `--space space.yaml`):
+
+```yaml
+search_space:
+  K:
+    type: int          # int | float | categorical
+    low: 1
+    high: 50
+  lr:
+    type: float
+    low: 0.0001
+    high: 0.1
+    log: true
+  weights:
+    type: categorical
+    choices: [uniform, distance]
+```
+
+Each trial writes those values to `params.json` in the workdir (and sets
+`TUNER_PARAMS` to that path). The editable file should read them when the file
+is present, and keep its own defaults otherwise. The bundled `template/train.py`
+does this for `K`. Baseline mode does **not** rewrite the editable file.
+
+Logs use the same run-folder layout as an agent run (`log.jsonl`, `final.json`,
+`report.md`). Every trial records its validation score; the holdout is scored
+only for the original file and the best trial.
+
+TPE uses `n_startup_trials = max(1, min(10, trials // 2))` so a small agent-sized
+budget still leaves room for the TPE model (Optuna's default is 10 random
+startup trials).
+
 ## Caveats
 
 - **The agent's code runs on your machine without a sandbox**, with your user's
@@ -153,3 +199,5 @@ uv sync --extra dev
 uv run pytest
 uv run ruff check . && uv run ruff format --check .
 ```
+
+The `dev` extra includes Optuna so the baseline tests run.
