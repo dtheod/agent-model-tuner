@@ -43,6 +43,9 @@ class Config:
 		workdir: Directory the commands run in (relative to the config file).
 		runs_dir: Where run logs are written (relative to the config file).
 		agent: The backend and model that propose edits.
+		search_space: Optional Optuna search space for `baseline` mode. Ignored by `run`.
+		params_file: File the baseline writes trial parameters to (relative to workdir).
+			The editable file should read this file (or `TUNER_PARAMS`) when present.
 	"""
 
 	editable: str
@@ -57,6 +60,8 @@ class Config:
 	workdir: str = "."
 	runs_dir: str = "tuner_runs"
 	agent: AgentConfig = field(default_factory=AgentConfig)
+	search_space: dict | None = None
+	params_file: str = "params.json"
 
 	def __post_init__(self):
 		if self.goal not in ("min", "max"):

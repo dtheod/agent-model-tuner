@@ -225,3 +225,5 @@ __marimo__/
 # agent-model-tuner outputs
 tuner_runs/
 template/predictions/
+params.json
+template/params.json

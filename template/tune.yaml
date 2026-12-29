@@ -17,3 +17,11 @@ instructions: |
   Use only the standard library and the train split (data.features/labels("train")).
   Never read val or holdout labels. Keep writing predictions/val.json and
   predictions/holdout.json in the same format.
+
+# Used only by `agent-model-tuner baseline`. The agent loop ignores this block.
+# train.py reads params.json (or TUNER_PARAMS) when the file is present.
+search_space:
+  K:
+    type: int
+    low: 1
+    high: 50
