@@ -1,5 +1,7 @@
 # agent-model-tuner
 
+[![CI](https://github.com/dtheod/agent-model-tuner/actions/workflows/ci.yml/badge.svg)](https://github.com/dtheod/agent-model-tuner/actions/workflows/ci.yml)
+
 An agent that changes code, runs experiments and keeps the best tuned model.
 
 Each round, a model (Claude by default) proposes **one** change to a single editable
@@ -145,6 +147,28 @@ Add `tuner_runs/` to your project's `.gitignore`.
   validation score is optimistic. Judge the result by the holdout.
 - Ties do not count as improvements. Noisy metrics can still produce lucky "wins", so
   use a large enough validation split or a seeded training run.
+
+## CI
+
+GitHub Actions runs lint and tests on pull requests and on pushes to `main`.
+The workflow uses [setup-uv](https://github.com/astral-sh/setup-uv), installs from
+`uv.lock` with the `dev` extra, checks Ruff, and runs pytest on Python 3.11, 3.12,
+3.13, and 3.15 (`requires-python` is `>=3.11`). uv caching is enabled.
+
+Tests mock the agent backend. They do not call Anthropic or Claude Code, and they
+do not need `ANTHROPIC_API_KEY` or network access. CI unsets `ANTHROPIC_API_KEY`
+so a missing key cannot hide a live-API dependency. There are currently no tests
+that need credentials; if one is added later, skip it under CI when the key is
+absent.
+
+Reproduce the same checks locally:
+
+```bash
+uv sync --locked --extra dev
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest
+```
 
 ## Development
 
